@@ -16,10 +16,12 @@ Create disposable/consumable smart devices with 1¢ Devices. Please see examples
 Files provided in [`antenna_design`](./antenna_design/) folder.
 
 Three types of antenna topologies. See [`antenna_design/monopole`](./antenna_design/monopole), [`antenna_design/slot`](./antenna_design/slot), and [`antenna_design/spiral`](./antenna_design/spiral).
+
 <img src="images/topology.jpeg" alt="Three types of antenna topologies" width="600">
 
 
-Monopole antenna with various length. See [`antenna_design/monopole_batch`](./antenna_design/monopole_batch)
+Monopole antenna with various length. See [`antenna_design/monopole_batch`](./antenna_design/monopole_batch).
+
 <img src="images/identification_signal.jpeg" alt="monopole" width="100%">
 
 ## Quick Start
@@ -73,7 +75,7 @@ The data is saved in `utils/data/`. Below code will show the calibration results
 ```
 python collect_calib.py
 ```
-Here's example visualization of `litevna+amp+rfswitch-ch1`. (Blue: ground truth, Green: after calibration, Red: before calibration)
+Here's example calibration result. (Blue: ground truth, Green: after calibration, Red: before calibration)
 | Open       | Short      | Match      | Thru       |
 |------------|------------|------------|------------|
 | ![](images/cal_open.png) The green must be at infinite       | ![](images/cal_short.png) The green must be at zero     | ![](images/cal_match.png) The green must be at center     | Smith chart for thru is not valid       |
