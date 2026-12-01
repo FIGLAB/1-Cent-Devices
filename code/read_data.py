@@ -93,7 +93,7 @@ class Viewer():
         self.data = None
         self.mode = "raw"
         self.message = "Press Load to open a file from ./data"
-        self.fig = plt.figure(figsize=(10, 7))
+        self.fig = plt.figure(figsize=(10, 7), num="1¢ Devices")
         self.fig.patch.set_facecolor('black')
         self.init_buttons()
         self.draw()

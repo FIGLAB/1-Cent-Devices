@@ -42,6 +42,7 @@ SUB_INDENT = 0.05
 BTN_OFF, BTN_ON, BTN_HOVER = "#333333", "#1f6fd0", "#555555"
 BTN_DISABLED = "#161616"  # a button that cannot be used right now
 BTN_REC = "#d0312d"  # the Record button while recording
+SUB_NAMES = {None: "off", "window": "1s Sliding Window", "frame": "Current Frame"}
 
 class dotdict(dict):
     """dot.notation access to dictionary attributes"""
@@ -215,7 +216,6 @@ class VNAStream():
         self.isClassif = False
         # recording buffer: one entry per recorded frame in each of these lists
         self.s_data = []     # raw S11/S21 (what Save writes)
-        self.feat_data = []  # classifier features of that frame
         self.rec_id = []     # which recording the frame belongs to
         self.sub_mode = []   # signal subtraction while it was recorded: "none", "window" or "frame"
         self.ref_idx = []    # index into self.refs of its Current Frame reference, -1 if none
@@ -224,6 +224,7 @@ class VNAStream():
         self.label = []
         self.rec_counter = 0
         self.clf = None      # trained classifier, None until Train
+        self.retrain_pending = False # the subtraction reference changed: train again before classifying
         self.model_info = ""
         self.predictions = []
         self.live_feats = [] # most recent (port, features) frames while classifying
@@ -376,7 +377,6 @@ class VNAStream():
             print("refresh data stored")
             self.rec_start = 0
             self.s_data = []
-            self.feat_data = []
             self.rec_id = []
             self.sub_mode = []
             self.ref_idx = []
@@ -451,7 +451,6 @@ class VNAStream():
         print(f"Saved {len(s11)} frames, labels {sorted(set(self.label))} -> {filename}.npz")
         self.rec_start = 0
         self.s_data = []
-        self.feat_data = []
         self.rec_id = []
         self.sub_mode = []
         self.ref_idx = []
@@ -506,14 +505,7 @@ class VNAStream():
             if i == 0 or label[i] != label[i - 1] or ts[i] - ts[i - 1] > 1.0:
                 self.rec_counter += 1
             self.s_data.append(np.concatenate([s11[i], s21[i]], axis=1))
-            # features as when recorded live: dB magnitude minus the Current Frame reference, if it
-            # had one (a sliding-window reference is not stored, so those frames stay raw)
-            mag11, mag21 = self.logmag(s11[i]), self.logmag(s21[i])
             ref = first_ref + ref_idx[i] if ref_idx[i] >= 0 else -1
-            if ref >= 0:
-                mag11 = mag11 - self.logmag(self.refs[ref][:, :self.opt.points])
-                mag21 = mag21 - self.logmag(self.refs[ref][:, self.opt.points:])
-            self.feat_data.append(np.concatenate([mag11, mag21], axis=1).flatten())
             self.rec_id.append(self.rec_counter)
             self.sub_mode.append(mode[i])
             self.ref_idx.append(ref)
@@ -532,6 +524,10 @@ class VNAStream():
         self.ref_current = {}
         # with subtraction on, each port's next frame starts the new reference
         self.capture_ports = set(range(self.max_port)) if self.subtraction else set()
+        # the live features change with the reference, so the model has to be fitted again
+        self.retrain_pending = self.clf is not None
+        self.live_feats = []
+        self.predictions = []
 
     def toggle_subtraction(self, mode):
         """mode "window": subtract the average of the last win_t seconds.
@@ -562,7 +558,7 @@ class VNAStream():
             # Create a subplot for each port in the RF switcher
             self.fig, self.axes = plt.subplots(self.max_port, 2, 
                                               gridspec_kw={'width_ratios': [1, 1]},
-                                              figsize=(8, 6.5))
+                                              figsize=(8, 6.5), num="1¢ Devices")
             
             # If there's only one port, axes will be 1D, so reshape to 2D for consistency
             if self.max_port == 1:
@@ -789,31 +785,69 @@ class VNAStream():
         return np.concatenate([np.array(self.s11_mag) - ref[0],
                                np.array(self.s21_mag) - ref[2]], axis=1).flatten()
 
+    def buffer_features(self):
+        """Features of every frame in the recording buffer, built from the raw signal with the
+        signal subtraction that is on right now, so that they match the live features.
+        Rows are NaN where the frame has no reference."""
+        raw = self.logmag(np.array(self.s_data)).reshape(len(self.s_data), -1)  # S11 and S21 in dB
+        if self.subtraction is None:
+            return raw
+        feats = np.full(raw.shape, np.nan)
+        for i in range(len(raw)):
+            if self.subtraction == "frame":
+                # the reference the frame was recorded with; else the one in use now
+                ref = self.ref_idx[i]
+                if ref < 0:
+                    ref = self.ref_current.get(i % self.max_port, -1)
+                if ref >= 0:
+                    feats[i] = raw[i] - self.logmag(self.refs[ref]).flatten()
+            else:
+                # sliding window: the same port's frames of the last win_t seconds in this recording
+                prev = []
+                for j in range(i - self.max_port, -1, -self.max_port):
+                    if self.rec_id[j] != self.rec_id[i]:
+                        break
+                    age = self.timestamp[i] - self.timestamp[j]
+                    if age > self.win_t or (np.isnan(age) and len(prev) >= 11):  # no timestamps: 11 frames
+                        break
+                    prev.append(j)
+                if prev:
+                    feats[i] = raw[i] - np.mean(raw[prev], axis=0)
+        return feats
+
     def train_model(self):
-        """Fit the classifier on the recorded buffer. One sample is `win` consecutive
-        frames (per switch port) taken from a single recording."""
+        """Fit the classifier on the recorded buffer, with the signal subtraction that is on
+        right now. One sample is `win` consecutive frames (per switch port) of one recording."""
+        self.retrain_pending = False
+        self.predictions = []
+        self.live_feats = []
         n = win * self.max_port
+        feats = self.buffer_features() if self.s_data else []
         X, y = [], []
-        for start in range(0, len(self.feat_data) - n + 1, self.max_port):
+        for start in range(0, len(feats) - n + 1, self.max_port):
             end = start + n - 1
-            if self.rec_id[start] == self.rec_id[end]:
-                X.append(np.concatenate(self.feat_data[start:end + 1]))
+            if self.rec_id[start] == self.rec_id[end] and np.isfinite(feats[start:end + 1]).all():
+                X.append(np.concatenate(feats[start:end + 1]))
                 y.append(self.label[end])
         if not X:
-            self.model_info = f"not trained: a recording needs at least {n} frames"
+            # an older model would not match the live features any more
+            self.clf = None
+            if self.isClassif:
+                self.isClassif = False
+                self.restore_titles()
+            self.model_info = "not trained: no usable recorded frames"
+            print(self.model_info)
             return
         self.clf = ExtraTreesClassifier(n_estimators=100, random_state=42, n_jobs=-1).fit(X, y)
         labels = " ".join(str(l) for l in sorted(set(y)))
-        self.model_info = f"model: {len(X)} samples, labels {labels}"
-        self.predictions = []
-        print("Trained:", np.array(X).shape, "labels", labels)
+        self.model_info = f"model: {len(X)} samples, labels {labels}, subtraction {SUB_NAMES[self.subtraction]}"
+        print("Trained:", np.array(X).shape, "labels", labels, "subtraction", SUB_NAMES[self.subtraction])
 
     def interaction_mode(self):
         if self.isRecord:
             # with an RF switcher, buffer index % max_port is the port the frame came from
             if len(self.s_data) % self.max_port == self.port_number:
                 self.s_data.append(np.concatenate([self.s11,self.s21],axis=1))
-                self.feat_data.append(self.feature_frame())
                 self.rec_id.append(self.rec_counter)
                 self.sub_mode.append(self.subtraction or "none")
                 self.ref_idx.append(self.ref_current.get(self.port_number, -1))
@@ -829,7 +863,11 @@ class VNAStream():
         else:
             self.pbar = None
 
-        if self.isClassif:
+        # subtraction was changed: train again once every port has its new reference
+        if self.retrain_pending and not self.capture_ports:
+            self.train_model()
+
+        if self.isClassif and not self.retrain_pending:
             n = win * self.max_port
             self.live_feats.append((self.port_number, self.feature_frame()))
             self.live_feats = self.live_feats[-n:]

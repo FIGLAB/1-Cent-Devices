@@ -3,7 +3,7 @@
 This is a tutorial for building 1¢ devices. The paper is published in [ACM TEI 2027](https://tei.acm.org/2027/) titled "1¢ Devices: Implementing Ultra-Low-Cost Disposable and Consumable Interactive Devices using Backscatter RF" by Daehwa Kim, Owen Weltchek, Chris Harrison, Scott E. Hudson. 
 ## Prototype Ideas
 
-Create disposable/consumable smart devices with 1¢ Devices. Please see examples in our project page: [daehwakim.com/1cent](https://daehwakim.com/1cent)
+Create disposable/consumable smart devices with 1¢ Devices. Please see examples in our project page: [daehwakim.com/1cent](https://daehwakim.com/1cent) (TODO).
 
 ## Hardware Prerequisites
 * [LiteVNA](https://www.amazon.com/LiteVNA-64-Analyzer-50KHz-6-3GHz-Portable-Vector/dp/B09T2LYY65/ref=sr_1_3_pp?crid=1J104Z0GT407N&dib=eyJ2IjoiMSJ9.eOmM0T4FT6CZrdBhfQPjKsHrC2Mn_-QMCVpE7x3Z3cpTLV8toXfTVPLXMvj26CFEDjy77ffhzyx2XxyZLC-9vxwD-w19dhYjTN9lnO25Gg0ND83OXgwSGqThFyt32R_AuJsGP6MEGdW_9Xs0NFTBj-Isd25POb7nkUm0tirwfoFPN676YUFYMFzkl4JWG5U7gcm7YH26hLLP0kJ0v4itAIfl-qYOELMZxPMS4iOhcJ4.8hINjUYcULS-2FAfzpd1jZLe0962ON6f3Rn60xwT52g&dib_tag=se&keywords=litevna&qid=1795898598&sprefix=lite+vna%2Caps%2C169&sr=8-3) sensing device.
@@ -12,7 +12,7 @@ Create disposable/consumable smart devices with 1¢ Devices. Please see examples
 * Some [SMA cables](https://www.amazon.com/XRDS-RF-Coaxial-Extension-Antenna/dp/B0C4TGKFQ3/ref=sr_1_1_sspa?crid=D97P0ZFXWJQQ&dib=eyJ2IjoiMSJ9.OUWi8J75P2XTLHU3GK3LDavnqWJWBx2uVaXCMKiEF2QMKqVBxDZTiBzE6cFeyTju3qaOjyDCFaNcH7_uZ1yefyqGrroFhQnx4EVSL6sOTSDscJU09uxceHDlc7KpFWiMu79iJmCvYukdCNfII9Esynq_EDS1EU-YJSgxdxTZYnG1ih8L3VghwAnths-NhwQbPOqL5OqW9Gguhw2B76k_V5VxzSjYO8yUmQRjbcFz1NI.gz5Ed4EPRbpkXqolqTtezdx7xZFLFHo7lDWHMnUj_2k&dib_tag=se&keywords=sma%2Bcable&qid=1761670788&sprefix=sma%2Bcabl%2Caps%2C136&sr=8-1-spons&sp_csd=d2lkZ2V0TmFtZT1zcF9hdGY&th=1).
 * Vinyl cutter is useful to make antenna traces. We used [Roland Vinyl Cutter](https://www.rolanddga.com/support/products/cutting/camm-1-gx-24-24-vinyl-cutter)
 
-## Tag Antenna Designs
+## Tag Antenna Designs (TODO)
 Files provided in [`antenna_design`](./antenna_design/) folder.
 
 Three types of antenna topologies. See [`antenna_design/monopole`](./antenna_design/monopole), [`antenna_design/slot`](./antenna_design/slot), and [`antenna_design/spiral`](./antenna_design/spiral).
@@ -47,12 +47,14 @@ or specify the frequency range and number of datapoints.
 python demo.py -S 0.5e9 -E 2.5e9 -N 101
 ```
 
+<img src="images/software.jpeg" alt="1 cent devices software preview" width="600">
+
 ## VNA Calibration
 
 When you change the any cables, amplifier, multiplexer, etc, you must calibrate the VNA device to obtain optimal transmission and reliable impedance measurement. The procedure is like below:
 
 0. Ready for the calibration kit.
-There is a small zipper bag with four SMA calibration components. Find these tools.
+There is a small zipper bag with four SMA calibration components.
 
 1. Run calibration program
 ```
@@ -97,11 +99,24 @@ name = ["vivaldi"]
 If you want to use the reader configuration 2. (The one with multiplexer. See our [paper](https://daehwakim.com/paper/1c-devices_paper.pdf).) The first in the list is for channel 1, the second in the list is for channel 2, etc. Currently as default it is using multiplexer.
 
 
-## Record Data \& Live Classification
-Description in progress
+## Record Data
+
+Pressing `Record` button will record the fixed amount of data points (70 frames). Pressing it again will accumulate the data frame for that selected label. It record raw signal without the signal subtraction. The recorded data will be saved in `data/` folder.
+
+## Live Classification
+
+There are two ways to use training data: 1) collected data on live, 2) saved data in the file (using `Load` button). Pressing `Train` button will create the extra tree classification model. It uses the current signal subtraction model to create features. Pressing `Classify` button will classify the current signal and show the result in the text field.
+
 
 ## Visualize Data
-Description in progress
+Run script below to see the offline signal visualizer.
+```
+python read_data.py
+```
+
+The recorded data is saved in `data/` folder. An example file is available in this repo. Load the file via `Load` button.
+
+<img src="images/file_reader.jpeg" alt="file reader preview" width="600">
 
 ## Credit
 [NanoVNA V2](https://github.com/nanovna-v2/NanoVNA2)
