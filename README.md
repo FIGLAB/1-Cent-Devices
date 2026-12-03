@@ -12,10 +12,10 @@ Create disposable/consumable smart devices with 1¢ Devices. Please see examples
 * Some [SMA cables](https://www.amazon.com/XRDS-RF-Coaxial-Extension-Antenna/dp/B0C4TGKFQ3/ref=sr_1_1_sspa?crid=D97P0ZFXWJQQ&dib=eyJ2IjoiMSJ9.OUWi8J75P2XTLHU3GK3LDavnqWJWBx2uVaXCMKiEF2QMKqVBxDZTiBzE6cFeyTju3qaOjyDCFaNcH7_uZ1yefyqGrroFhQnx4EVSL6sOTSDscJU09uxceHDlc7KpFWiMu79iJmCvYukdCNfII9Esynq_EDS1EU-YJSgxdxTZYnG1ih8L3VghwAnths-NhwQbPOqL5OqW9Gguhw2B76k_V5VxzSjYO8yUmQRjbcFz1NI.gz5Ed4EPRbpkXqolqTtezdx7xZFLFHo7lDWHMnUj_2k&dib_tag=se&keywords=sma%2Bcable&qid=1761670788&sprefix=sma%2Bcabl%2Caps%2C136&sr=8-1-spons&sp_csd=d2lkZ2V0TmFtZT1zcF9hdGY&th=1).
 * Vinyl cutter is useful to make antenna traces. We used [Roland Vinyl Cutter](https://www.rolanddga.com/support/products/cutting/camm-1-gx-24-24-vinyl-cutter)
 
-## Tag Antenna Designs (TODO)
+## Tag Antenna Designs
 Files provided in [`antenna_design`](./antenna_design/) folder.
 
-Three types of antenna topologies. See [`antenna_design/monopole`](./antenna_design/monopole), [`antenna_design/slot`](./antenna_design/slot), and [`antenna_design/spiral`](./antenna_design/spiral).
+Three types of antenna topologies. See [`antenna_design/meander.pdf`](./antenna_design/meander.pdf), [`antenna_design/slot.pdf`](./antenna_design/slot.pdf), and [`antenna_design/spiral.pdf`](./antenna_design/spiral.pdf).
 
 <img src="images/topology.jpeg" alt="Three types of antenna topologies" width="600">
 
