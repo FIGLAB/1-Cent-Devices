@@ -32,7 +32,7 @@ BUTTON_ROWS = [
     ("Signal Subtraction", [("1s Sliding Window", "v"), ("Current Frame", "j")]),
     ("Recording", [("Record", " "), ("Clear", "r"), ("Save", "S"), ("Load", "load")]),
     ("Label", [(str(d), str(d)) for d in range(10)]),  # sub-row of Recording: the label Record uses
-    ("Live Classification", [("Train", "T"), ("Classify", "C")]),
+    ("Live Classification", [("Train", "T"), ("Classify", "C"), ("Save Model", "save_model")]),
 ]
 BUTTON_AREA = 0.27    # fraction of the figure height reserved for the buttons
 BUTTON_LEFT = 0.22    # buttons start here; the group names sit to the left
@@ -305,8 +305,9 @@ class VNAStream():
             "v": self.subtraction == "window", "j": self.subtraction == "frame",
             "view:" + self.view: True,
         }
-        # Train needs recorded frames; Classify needs a trained model
+        # Train needs recorded frames; Classify and Save Model need a trained model
         self.enabled = {"T": bool(self.s_data) and not self.isRecord, "C": self.clf is not None,
+                        "save_model": self.clf is not None,
                         "load": not self.isRecord}
         for key, btn in self.buttons.items():
             color = BTN_ON if active.get(key) else BTN_OFF
@@ -319,7 +320,7 @@ class VNAStream():
                 btn.hovercolor = color if color == BTN_DISABLED else BTN_HOVER
                 btn.label.set_color('#666666' if color == BTN_DISABLED else 'white')
                 btn.ax.set_facecolor(color)
-        model = self.model_info or "no model: record labels, then Train"
+        model = self.model_info or "no model:\nrecord labels, then Train"
         if self.model_text.get_text() != model:
             self.model_text.set_text(model)
         if self.rec_text.get_visible() != self.isRecord:
@@ -401,6 +402,8 @@ class VNAStream():
         elif mkey == "T": # train the classifier on the recorded buffer
             if self.s_data and not self.isRecord:
                 self.train_model()
+        elif mkey == "save_model":
+            self.save_model()
         elif mkey == "C": # live classification on/off; needs a trained model
             if self.clf is not None:
                 self.isClassif = not self.isClassif
@@ -840,8 +843,33 @@ class VNAStream():
             return
         self.clf = ExtraTreesClassifier(n_estimators=100, random_state=42, n_jobs=-1).fit(X, y)
         labels = " ".join(str(l) for l in sorted(set(y)))
-        self.model_info = f"model: {len(X)} samples, labels {labels}, subtraction {SUB_NAMES[self.subtraction]}"
+        self.model_summary = f"{len(X)} samples, labels {labels}\nsubtraction: {SUB_NAMES[self.subtraction]}"
+        self.model_info = "model: " + self.model_summary
+        self.model_subtraction = self.subtraction
         print("Trained:", np.array(X).shape, "labels", labels, "subtraction", SUB_NAMES[self.subtraction])
+
+    def save_model(self):
+        """Write the trained classifier to the next free models/model_N.pkl (read it with joblib.load)."""
+        if self.clf is None:
+            print("No trained model to save")
+            return
+        os.makedirs("models", exist_ok=True)
+        n = 1
+        while os.path.exists(f"models/model_{n}.pkl"):
+            n += 1
+        filename = f"models/model_{n}.pkl"
+        joblib.dump({
+            "clf": self.clf,
+            "subtraction": self.model_subtraction or "none",  # signal subtraction of its features
+            "win": win,                    # frames per sample (per switch port)
+            "num_ports": self.max_port,
+            "points": self.opt.points,
+            "start_freq": self.nv[0].opt.start,
+            "stop_freq": self.nv[0].opt.stop,
+            "label_names": dict(self.label_names),
+        }, filename)
+        self.model_info = f"model_{n}.pkl: " + self.model_summary
+        print(f"Saved model -> {filename}")
 
     def interaction_mode(self):
         if self.isRecord:
