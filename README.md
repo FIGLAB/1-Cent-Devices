@@ -3,7 +3,7 @@
 This is a tutorial for building 1¢ devices. The paper is published in [ACM TEI 2027](https://tei.acm.org/2027/) titled "1¢ Devices: Implementing Ultra-Low-Cost Disposable and Consumable Interactive Devices using Backscatter RF" by Daehwa Kim, Owen Weltchek, Chris Harrison, Scott E. Hudson. 
 ## Prototype Ideas
 
-Create disposable/consumable smart devices with 1¢ Devices. Please see examples in our project page: [daehwakim.com/1cent](https://daehwakim.com/1cent) (TODO).
+Create disposable/consumable smart devices with 1¢ Devices. Please see examples in our project page: [daehwakim.com/1cent](https://daehwakim.com/1cent)
 
 ## Hardware Prerequisites
 * [LiteVNA](https://www.amazon.com/LiteVNA-64-Analyzer-50KHz-6-3GHz-Portable-Vector/dp/B09T2LYY65/ref=sr_1_3_pp?crid=1J104Z0GT407N&dib=eyJ2IjoiMSJ9.eOmM0T4FT6CZrdBhfQPjKsHrC2Mn_-QMCVpE7x3Z3cpTLV8toXfTVPLXMvj26CFEDjy77ffhzyx2XxyZLC-9vxwD-w19dhYjTN9lnO25Gg0ND83OXgwSGqThFyt32R_AuJsGP6MEGdW_9Xs0NFTBj-Isd25POb7nkUm0tirwfoFPN676YUFYMFzkl4JWG5U7gcm7YH26hLLP0kJ0v4itAIfl-qYOELMZxPMS4iOhcJ4.8hINjUYcULS-2FAfzpd1jZLe0962ON6f3Rn60xwT52g&dib_tag=se&keywords=litevna&qid=1795898598&sprefix=lite+vna%2Caps%2C169&sr=8-3) sensing device.
